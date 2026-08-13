@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payslip Generator | APTECH Gulshan Campus</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --brand: #0d47a1;
+      --success-soft: #e8f5e9;
+    }
+    body { background: #f0f4f8; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .navbar-brand { font-weight: 700; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+    .card-header { background: var(--brand); color: #fff; border-radius: 12px 12px 0 0 !important; font-weight: 600; }
+    .form-label { font-size: .8rem; font-weight: 600; color: #546e7a; margin-bottom: 3px; }
+    .form-control { border-radius: 8px; font-size: .92rem; }
+    .form-control:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(13,71,161,.15); }
+    .calc-field { background: var(--success-soft) !important; font-weight: 600; color: #2e7d32; }
+    .summary-card { background: linear-gradient(135deg, #0d47a1, #1565c0); color: #fff; border-radius: 12px; }
+    .summary-card .value { font-size: 1.5rem; font-weight: 700; }
+    .summary-card .label { font-size: .78rem; opacity: .85; }
+    .btn-brand { background: var(--brand); color: #fff; border-radius: 8px; font-weight: 600; }
+    .btn-brand:hover { background: #1565c0; color: #fff; }
+
+    #payslipPreview { display: none; }
+    .payslip-sheet {
+      background: #fff; max-width: 800px; margin: 0 auto; padding: 36px 40px;
+      border-radius: 4px; box-shadow: 0 4px 24px rgba(0,0,0,.1);
+      font-family: 'Cambria', 'Times New Roman', serif; color: #111;
+    }
+    .payslip-sheet .company-name { font-size: 1.35rem; font-weight: 700; }
+    .payslip-sheet .company-addr { font-size: .85rem; font-weight: 600; }
+    .payslip-sheet table { width: 100%; border-collapse: collapse; }
+    .payslip-sheet .info td { padding: 3px 6px; font-size: .92rem; }
+    .payslip-sheet .info .lbl { font-weight: 700; width: 22%; }
+    .payslip-sheet .earn-ded th { font-size: 1rem; padding: 6px 8px; border-bottom: 1.5px solid #222; }
+    .payslip-sheet .earn-ded td { padding: 3px 8px; font-size: .9rem; }
+    .payslip-sheet .earn-ded .amt { text-align: right; font-weight: 600; }
+    .payslip-sheet .total-row td { font-weight: 700; border-top: 1px solid #222; padding-top: 6px; }
+    .payslip-sheet .leaves th, .payslip-sheet .leaves td { padding: 2px 10px; font-size: .88rem; text-align: center; }
+    .payslip-sheet .leaves th:first-child, .payslip-sheet .leaves td:first-child { text-align: left; }
+    .payslip-sheet .net-box { font-size: 1.15rem; font-weight: 700; text-align: right; margin-top: 18px; }
+    .payslip-sheet .sign { font-style: italic; font-size: .85rem; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #payslipPreview, #payslipPreview * { visibility: visible; }
+      #payslipPreview { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
+      .payslip-sheet { box-shadow: none; padding: 12mm; max-width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark no-print" style="background:var(--brand)">
+  <div class="container">
+    <span class="navbar-brand"><i class="bi bi-receipt-cutoff me-2"></i>Payslip Generator</span>
+    <span class="text-white-50 small">APTECH COMPUTER EDUCATION</span>
+  </div>
+</nav>
+
+<div class="container py-4">
+  <div class="no-print">
+    <div class="row g-4">
+
+      <!-- Employee + Settings -->
+      <div class="col-lg-4">
+        <div class="card mb-4">
+          <div class="card-header"><i class="bi bi-person-badge me-2"></i>Employee Info</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">Employee Name</label>
+              <input type="text" class="form-control" id="empName" placeholder="e.g. John Doe">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Employee No</label>
+              <input type="text" class="form-control" id="empNo" placeholder="e.g. IT-1001">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Designation</label>
+              <input type="text" class="form-control" id="designation" placeholder="e.g. Software Engineer">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Account No</label>
+              <input type="text" class="form-control" id="accountNo" placeholder="Bank account number">
+            </div>
+            <div class="mb-0">
+              <label class="form-label">Month & Year</label>
+              <input type="month" class="form-control" id="monthYear">
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><i class="bi bi-sliders me-2"></i>Calculation Settings</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">House Rent % of Basic</label>
+              <input type="number" class="form-control" id="hraPct" value="45" min="0" max="100" step="0.1">
+            </div>
+            <div class="mb-0">
+              <label class="form-label">Medical % of Basic</label>
+              <input type="number" class="form-control" id="medPct" value="10" min="0" max="100" step="0.1">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Earnings + Deductions -->
+      <div class="col-lg-5">
+        <div class="card mb-4">
+          <div class="card-header"><i class="bi bi-cash-stack me-2"></i>Earnings</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label">Basic Salary</label>
+                <input type="number" class="form-control" id="basic" placeholder="0" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">House Rent <span class="badge bg-success">auto</span></label>
+                <input type="number" class="form-control calc-field" id="houseRent" readonly>
+              </div>
+              <div class="col-6">
+                <label class="form-label">Conveyance</label>
+                <input type="number" class="form-control" id="conveyance" placeholder="0" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Medical Allowance <span class="badge bg-success">auto</span></label>
+                <input type="number" class="form-control calc-field" id="medical" readonly>
+              </div>
+              <div class="col-6">
+                <label class="form-label">Other Allowance</label>
+                <input type="number" class="form-control" id="otherAllow" placeholder="0" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Arrears</label>
+                <input type="number" class="form-control" id="arrears" placeholder="0" min="0">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><i class="bi bi-dash-circle me-2"></i>Deductions</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label">Provident Fund</label>
+                <input type="number" class="form-control" id="pf" placeholder="0" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">E.S.I.</label>
+                <input type="number" class="form-control" id="esi" placeholder="0" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Loan</label>
+                <input type="number" class="form-control" id="loan" placeholder="0" min="0">
+              </div>
+              <div class="col-6">
+                <label class="form-label">Income Tax</label>
+                <input type="number" class="form-control" id="tax" placeholder="0" min="0">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Other / Late Deduction</label>
+                <input type="number" class="form-control" id="otherDed" placeholder="0" min="0">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaves + Summary + Actions -->
+      <div class="col-lg-3">
+        <div class="card mb-4">
+          <div class="card-header"><i class="bi bi-calendar-check me-2"></i>Leaves</div>
+          <div class="card-body">
+            <div class="row g-2 mb-2">
+              <div class="col-4"><small class="text-muted">Type</small></div>
+              <div class="col-4 text-center"><small class="text-muted">Total</small></div>
+              <div class="col-4 text-center"><small class="text-muted">Avail</small></div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-4"><small>Casual</small></div>
+              <div class="col-4"><input type="number" class="form-control form-control-sm" id="casTotal" placeholder="0" min="0"></div>
+              <div class="col-4"><input type="number" class="form-control form-control-sm" id="casAvail" placeholder="0" min="0"></div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-4"><small>Sick</small></div>
+              <div class="col-4"><input type="number" class="form-control form-control-sm" id="sickTotal" placeholder="0" min="0"></div>
+              <div class="col-4"><input type="number" class="form-control form-control-sm" id="sickAvail" placeholder="0" min="0"></div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-4"><small>Annual</small></div>
+              <div class="col-4"><input type="number" class="form-control form-control-sm" id="annTotal" placeholder="0" min="0"></div>
+              <div class="col-4"><input type="number" class="form-control form-control-sm" id="annAvail" placeholder="0" min="0"></div>
+            </div>
+            <hr>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-6"><small>Half Day</small></div>
+              <div class="col-6"><input type="number" class="form-control form-control-sm" id="halfDay" placeholder="0" min="0"></div>
+            </div>
+            <div class="row g-2 align-items-center">
+              <div class="col-6"><small>Late</small></div>
+              <div class="col-6"><input type="number" class="form-control form-control-sm" id="late" placeholder="0" min="0"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card p-3 mb-4">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="label">Gross Income</span>
+            <span class="value" id="sumGross">0</span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="label">Total Deductions</span>
+            <span class="value" id="sumDed">0</span>
+          </div>
+          <hr class="border-light opacity-25 my-2">
+          <div class="d-flex justify-content-between">
+            <span class="label">NET Salary</span>
+            <span class="value" id="sumNet">0</span>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button class="btn btn-success btn-lg" id="btnGenerate">
+            <i class="bi bi-file-earmark-text me-1"></i> Generate Payslip
+          </button>
+          <button class="btn btn-brand" id="btnPrint">
+            <i class="bi bi-printer me-1"></i> Print / Save PDF
+          </button>
+          <button class="btn btn-outline-secondary" id="btnReset">
+            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payslip Preview -->
+  <div id="payslipPreview" class="mt-5">
+    <div class="text-center mb-3 no-print">
+      <h5 class="text-muted">Payslip Preview — ready to print</h5>
+    </div>
+    <div class="payslip-sheet" id="payslip">
+      <div class="text-center mb-3">
+        <div class="company-name">APTECH COMPUTER EDUCATION</div>
+        <div class="company-addr">Rim Jhim Mall, Office No. 307, ZC- 10 Block- 6, Gulshan-e-Iqbal, 75950 PAKISTAN</div>
+        <div class="company-addr">TelePhone - 34980576-7 &nbsp;|&nbsp; EMail - info-GLS@aptech-education.com.pk</div>
+      </div>
+
+      <table class="info mb-3">
+        <tr>
+          <td class="lbl">Employee Name</td>
+          <td id="p-name">—</td>
+          <td class="lbl">Employee No</td>
+          <td class="text-end" id="p-empNo">—</td>
+        </tr>
+        <tr>
+          <td class="lbl">Designation</td>
+          <td id="p-desig">—</td>
+          <td class="lbl">Month & Year</td>
+          <td class="text-end" id="p-month">—</td>
+        </tr>
+        <tr>
+          <td class="lbl">Account No</td>
+          <td colspan="3" id="p-account">—</td>
+        </tr>
+      </table>
+
+      <table class="earn-ded mb-3">
+        <thead>
+          <tr>
+            <th style="width:32%">Earning</th>
+            <th class="amt" style="width:18%">Amount</th>
+            <th style="width:32%">Deductions</th>
+            <th class="amt" style="width:18%">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Basic Salary</td><td class="amt" id="p-basic">0</td>
+            <td>Provident Fund</td><td class="amt" id="p-pf">—</td>
+          </tr>
+          <tr>
+            <td>House Rent</td><td class="amt" id="p-hra">0</td>
+            <td>E.S.I.</td><td class="amt" id="p-esi">0</td>
+          </tr>
+          <tr>
+            <td>Conveyance</td><td class="amt" id="p-conv">0</td>
+            <td>Loan</td><td class="amt" id="p-loan">—</td>
+          </tr>
+          <tr>
+            <td>Medical Allowance</td><td class="amt" id="p-med">0</td>
+            <td>Income Tax</td><td class="amt" id="p-tax">0</td>
+          </tr>
+          <tr>
+            <td>Other Allowance</td><td class="amt" id="p-othA">—</td>
+            <td>Other/Late Deduction</td><td class="amt" id="p-othD">0</td>
+          </tr>
+          <tr>
+            <td>Arrears</td><td class="amt" id="p-arr">—</td>
+            <td></td><td></td>
+          </tr>
+          <tr class="total-row">
+            <td>Gross Income</td><td class="amt" id="p-gross">0</td>
+            <td>Total Deduction</td><td class="amt" id="p-totalDed">0</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table class="leaves">
+        <thead>
+          <tr>
+            <th style="width:25%">Leaves</th>
+            <th style="width:15%">Total</th>
+            <th style="width:15%">Avail</th>
+            <th style="width:15%">Balance</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Casual</td>
+            <td id="p-casT">0</td><td id="p-casA">—</td><td id="p-casB">0</td>
+            <td rowspan="3" class="sign" style="vertical-align:bottom">Authorized signature</td>
+          </tr>
+          <tr>
+            <td>Sick</td>
+            <td id="p-sickT">0</td><td id="p-sickA">—</td><td id="p-sickB">0</td>
+          </tr>
+          <tr>
+            <td>Annual</td>
+            <td id="p-annT">0</td><td id="p-annA">—</td><td id="p-annB">0</td>
+          </tr>
+          <tr>
+            <td>Half day</td><td></td><td id="p-half">—</td><td></td><td></td>
+          </tr>
+          <tr>
+            <td>Late</td><td></td><td id="p-late">—</td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="net-box">
+        NET Salary &nbsp;&nbsp; <span id="p-net">0</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ========== Shared calculation logic (mirrors Python) ==========
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+  const num = (id) => {
+    const v = parseFloat($(id)?.value);
+    return Number.isFinite(v) ? v : 0;
+  };
+
+  const fmt = (n) => {
+    if (n == null || !Number.isFinite(n)) return '—';
+    const r = Math.round(n);
+    return r === 0 ? '0' : r.toLocaleString('en-PK');
+  };
+
+  const formatMonth = (ym) => {
+    if (!ym) return '—';
+    const [y, m] = ym.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${months[+m - 1]}-${y}`;
+  };
+
+  // Core dynamic calculation — runs on every input change
+  const calculate = () => {
+    const basic = num('#basic');
+    const hraPct = num('#hraPct') / 100;
+    const medPct = num('#medPct') / 100;
+
+    const houseRent = Math.round(basic * hraPct);
+    const medical  = Math.round(basic * medPct);
+    const conveyance = num('#conveyance');
+    const otherAllow = num('#otherAllow');
+    const arrears = num('#arrears');
+
+    const gross = basic + houseRent + conveyance + medical + otherAllow + arrears;
+
+    const pf = num('#pf');
+    const esi = num('#esi');
+    const loan = num('#loan');
+    const tax = num('#tax');
+    const otherDed = num('#otherDed');
+    const totalDed = pf + esi + loan + tax + otherDed;
+    const net = gross - totalDed;
+
+    const casBal  = num('#casTotal')  - num('#casAvail');
+    const sickBal = num('#sickTotal') - num('#sickAvail');
+    const annBal  = num('#annTotal')  - num('#annAvail');
+
+    // Update auto-calculated fields live
+    $('#houseRent').value = houseRent || '';
+    $('#medical').value   = medical || '';
+
+    // Update live summary panel
+    $('#sumGross').textContent = fmt(gross);
+    $('#sumDed').textContent   = fmt(totalDed);
+    $('#sumNet').textContent   = fmt(net);
+
+    return {
+      name: $('#empName').value.trim() || '—',
+      empNo: $('#empNo').value.trim() || '—',
+      desig: $('#designation').value.trim() || '—',
+      month: formatMonth($('#monthYear').value),
+      account: $('#accountNo').value.trim() || '—',
+      basic, houseRent, conveyance, medical, otherAllow, arrears,
+      gross, pf, esi, loan, tax, otherDed, totalDed, net,
+      casTotal: num('#casTotal'), casAvail: num('#casAvail'), casBal,
+      sickTotal: num('#sickTotal'), sickAvail: num('#sickAvail'), sickBal,
+      annTotal: num('#annTotal'), annAvail: num('#annAvail'), annBal,
+      halfDay: num('#halfDay'), late: num('#late')
+    };
+  };
+
+  const renderPayslip = (d) => {
+    $('#p-name').textContent    = d.name;
+    $('#p-empNo').textContent   = d.empNo;
+    $('#p-desig').textContent   = d.desig;
+    $('#p-month').textContent   = d.month;
+    $('#p-account').textContent = d.account;
+
+    $('#p-basic').textContent   = fmt(d.basic);
+    $('#p-hra').textContent     = fmt(d.houseRent);
+    $('#p-conv').textContent    = fmt(d.conveyance);
+    $('#p-med').textContent     = fmt(d.medical);
+    $('#p-othA').textContent    = d.otherAllow ? fmt(d.otherAllow) : '—';
+    $('#p-arr').textContent     = d.arrears ? fmt(d.arrears) : '—';
+    $('#p-gross').textContent   = fmt(d.gross);
+
+    $('#p-pf').textContent      = d.pf ? fmt(d.pf) : '—';
+    $('#p-esi').textContent     = fmt(d.esi);
+    $('#p-loan').textContent    = d.loan ? fmt(d.loan) : '—';
+    $('#p-tax').textContent     = fmt(d.tax);
+    $('#p-othD').textContent    = fmt(d.otherDed);
+    $('#p-totalDed').textContent= fmt(d.totalDed);
+
+    $('#p-casT').textContent    = d.casTotal;
+    $('#p-casA').textContent    = d.casAvail || '—';
+    $('#p-casB').textContent    = d.casBal;
+    $('#p-sickT').textContent   = d.sickTotal;
+    $('#p-sickA').textContent   = d.sickAvail || '—';
+    $('#p-sickB').textContent   = d.sickBal;
+    $('#p-annT').textContent    = d.annTotal;
+    $('#p-annA').textContent    = d.annAvail || '—';
+    $('#p-annB').textContent    = d.annBal;
+    $('#p-half').textContent    = d.halfDay || '—';
+    $('#p-late').textContent    = d.late || '—';
+    $('#p-net').textContent     = fmt(d.net);
+  };
+
+  // Live: recalculate on every keystroke / change
+  $$('input').forEach(el => el.addEventListener('input', calculate));
+
+  $('#btnGenerate').addEventListener('click', () => {
+    const data = calculate();
+    renderPayslip(data);
+    $('#payslipPreview').style.display = 'block';
+    $('#payslipPreview').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  $('#btnPrint').addEventListener('click', () => {
+    const data = calculate();
+    renderPayslip(data);
+    $('#payslipPreview').style.display = 'block';
+    setTimeout(() => window.print(), 200);
+  });
+
+  $('#btnReset').addEventListener('click', () => {
+    if (!confirm('Clear all fields?')) return;
+    $$('input[type="text"], input[type="month"]').forEach(el => el.value = '');
+    $$('input[type="number"]').forEach(el => {
+      if (el.id === 'hraPct') el.value = 45;
+      else if (el.id === 'medPct') el.value = 10;
+      else el.value = '';
+    });
+    $('#payslipPreview').style.display = 'none';
+    calculate();
+  });
+
+  // Initial dynamic calculation
+  calculate();
+</script>
+</body>
+</html>
